@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="referrer" content="no-referrer">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123b32">
+  <meta name="description" content="Voice-first digital transaction ledger for rural banking agents">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <title>VoiceBahi — Digital Bahi Khata</title>
+</head>
+<body>
+  <header class="topbar">
+    <div><div class="brand">Voice<span>Bahi</span></div><small data-i18n="tagline">Your voice. Your ledger.</small></div>
+    <div id="langSwitch" class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="te-IN">తెలుగు</button><button type="button" data-lang="hi-IN">हिन्दी</button><button type="button" data-lang="en-IN">English</button></div>
+    <label class="language-label"><span data-i18n="language">Language</span>
+      <select id="language"><option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select>
+    </label>
+  </header>
+
+  <main>
+    <section id="home" class="screen active">
+      <div class="welcome"><div><p class="eyebrow" data-i18n="today">TODAY'S BUSINESS</p><h1 data-i18n="hello">Namaste, Agent</h1><p class="muted" id="todayDate"></p></div><span class="live-dot">● <span data-i18n="local">Saved on this device</span></span></div>
+      <div class="totals">
+        <article class="stat"><span data-i18n="cashOut">Cash out</span><strong id="cashOut">₹0</strong></article>
+        <article class="stat"><span data-i18n="cashIn">Cash in</span><strong id="cashIn">₹0</strong></article>
+        <article class="stat"><span data-i18n="net">Net</span><strong id="net">₹0</strong></article>
+        <article class="stat"><span data-i18n="count">Transactions</span><strong id="count">0</strong></article>
+      </div>
+      <button id="startGuide" class="start-button" aria-label="Start guided voice transaction"><span class="start-icon">🎙️</span><span class="start-text"><b id="startGuideLabel">Start transaction</b><small id="startGuideHint">I will ask. You answer.</small></span><span class="start-arrow">›</span></button>
+      <p id="quickLabel" class="quick-label">Or say everything in one sentence</p>
+      <div class="voice-panel">
+        <p class="eyebrow" data-i18n="speak">SPEAK ONE TRANSACTION</p>
+        <button id="micButton" class="mic-button" aria-label="Start voice transaction"><span>🎙️</span><b data-i18n="tapSpeak">Tap and speak</b></button>
+        <p id="speechStatus" class="speech-status" aria-live="polite">Ready when you are</p>
+        <button id="typedToggle" class="text-button" data-i18n="typeInstead">Or enter details manually</button>
+      </div>
+      <div id="draftBanner" class="notice hidden"></div>
+      <div class="quick-actions">
+        <button class="action-card" data-go="tally">🧮 <span data-i18n="tally">Tally check</span></button>
+        <button class="action-card" data-go="history">📚 <span data-i18n="history">History</span></button>
+        <button class="action-card" data-go="bank">🏦 <span data-i18n="bankStatus">Bank status</span></button>
+      </div>
+      <div class="sample-row"><button id="sampleButton" class="secondary">Load sample day</button><button id="resetButton" class="danger-outline">Reset all data</button></div>
+    </section>
+
+    <section id="guide" class="screen">
+      <div class="section-heading"><div><p class="eyebrow" id="gStepLabel">Step 1 of 4</p><h1 id="gTitle"></h1></div><button class="icon-button" id="gClose" aria-label="Close">✕</button></div>
+      <div id="gProgress" class="g-progress"><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="gVoiceWarn" class="notice warning hidden"></div>
+      <div id="gStage" class="g-stage"><div id="gOrb" class="g-orb" data-state="idle"><span id="gOrbIcon">🎙️</span></div><p id="gStatus" class="g-status" aria-live="polite"></p><p id="gHeard" class="g-heard"></p></div>
+      <div id="gOptions" class="g-options"></div>
+      <div id="gTyped" class="g-typed hidden"><input id="gTypedInput" autocomplete="off"><button type="button" id="gTypedOk" class="primary">OK</button></div>
+      <div id="gReview" class="g-review hidden">
+        <dl id="gRecord" class="g-record"></dl>
+        <p id="gNote" class="g-note hidden"></p>
+        <div id="gAlert" class="g-alert hidden" role="alert"></div>
+        <div class="g-actions"><button type="button" id="gSave" class="g-save">✓ Save</button><button type="button" id="gEdit" class="secondary g-edit">✎ Edit</button></div>
+      </div>
+      <div class="g-footer"><button type="button" id="gBack" class="text-button">← Back</button></div>
+    </section>
+
+    <section id="entry" class="screen">
+      <div class="section-heading"><div><p class="eyebrow">TRANSACTION</p><h1 data-i18n="reviewEntry">Review entry</h1></div><button class="icon-button" data-go="home" aria-label="Close">✕</button></div>
+      <div id="parseNotice" class="notice hidden"></div>
+      <form id="entryForm" class="panel">
+        <label><span data-i18n="type">Transaction type</span><select id="type" required>
+          <option value="">Select type</option><option value="withdrawal">Withdrawal</option><option value="savings">Savings deposit</option><option value="sb">SB deposit</option><option value="loan">Loan deposit</option>
+        </select></label>
+        <label id="methodWrap"><span>Withdrawal method</span><select id="method"><option value="fingerprint">Fingerprint</option><option value="atm">ATM card</option></select></label>
+        <label><span data-i18n="amount">Amount (₹)</span><input id="amount" type="number" min="1" step="1" inputmode="numeric" placeholder="5000" required></label>
+        <label><span data-i18n="customer">Customer name</span><input id="customer" autocomplete="off" placeholder="Ramesh" required></label>
+        <label id="identifierWrap"><span id="identifierLabel">Aadhaar last 4 digits</span><input id="identifier" inputmode="numeric" autocomplete="off" placeholder="4821"></label>
+        <label><span data-i18n="bank">Bank name</span><input id="bank" autocomplete="off" placeholder="SBI"></label>
+        <p id="validation" class="validation" aria-live="polite"></p>
+        <div id="limitWarning" class="notice warning hidden"></div>
+        <div class="button-row"><button type="button" id="respeak" class="secondary">Re-speak</button><button type="button" id="hold" class="secondary">Hold</button><button type="submit" id="confirm" class="primary">Confirm & save</button></div>
+        <button type="button" id="cancelEntry" class="text-button">Cancel</button>
+      </form>
+      <div id="heldPanel" class="panel hidden"><h3>Held entries</h3><div id="heldList"></div></div>
+    </section>
+
+    <section id="tally" class="screen">
+      <div class="section-heading"><div><p class="eyebrow">END OF DAY</p><h1>Tally check</h1></div></div>
+      <div class="panel">
+        <p class="muted">Enter the company/bank app's gross transaction volume for the day (cash-in plus cash-out). This compares gross volume, not net balance.</p>
+        <div class="tally-breakdown"><div><small>Ledger cash-in</small><strong id="tallyCashIn">₹0</strong></div><div><small>Ledger cash-out</small><strong id="tallyCashOut">₹0</strong></div><div><small>Ledger gross volume</small><strong id="tallyLedgerTotal">₹0</strong></div></div>
+        <details class="how"><summary>How is this compared?</summary><ol><li>VoiceBahi adds up every saved entry of today: withdrawals (cash out) plus deposits (cash in) = <b>ledger total</b>.</li><li>You type the total shown in your company mobile app.</li><li><b>Difference = app total − ledger total.</b> Zero means Tallied. A plus number means an entry may be missing. A minus number means a duplicate or a wrongly typed amount.</li></ol></details>
+        <label>App total (₹)<input id="appTotal" type="number" min="0" inputmode="numeric" placeholder="Enter total"></label>
+        <button id="checkTally" class="primary full">Compare totals</button>
+        <div id="tallyResult" class="result-box hidden" aria-live="polite"></div>
+      </div>
+      <div class="panel"><h3>Today's ledger entries</h3><div id="tallyEntries"></div></div>
+    </section>
+
+    <section id="history" class="screen">
+      <div class="section-heading"><div><p class="eyebrow">YOUR RECORDS</p><h1>History</h1></div></div>
+      <div class="panel filters"><input id="historySearch" placeholder="Search customer or bank"><input id="historyDate" type="date"><button id="clearFilters" class="secondary">Clear</button></div>
+      <div id="historyList"></div>
+      <div class="panel"><h3>Audit trail</h3><div id="auditList"></div></div>
+      <div class="button-row"><button id="exportCsv" class="primary">Export CSV</button><button id="exportPdf" class="secondary">Print / Save PDF</button></div>
+    </section>
+
+    <section id="bank" class="screen">
+      <div class="section-heading"><div><p class="eyebrow">ATTEMPT TRACKER</p><h1>Bank status</h1></div></div>
+      <div class="panel">
+        <label>Bank <input id="attemptBank" placeholder="SBI"></label>
+        <div class="button-row"><button id="attemptSuccess" class="primary">Mark success</button><button id="attemptFail" class="danger">Mark failed</button></div>
+        <p class="muted">Status is estimated only from attempts you record here. It is not live bank monitoring.</p>
+      </div>
+      <div id="bankList"></div>
+    </section>
+
+    <section id="settings" class="screen">
+      <div class="section-heading"><div><p class="eyebrow">PREFERENCES</p><h1>Settings</h1></div></div>
+      <div class="panel">
+        <p class="notice warning" data-i18n="privacyNotice">Privacy: only the last four digits of every identifier are saved, including deposit account numbers. The full account number is checked while entering and is not saved or shown in history. Never enter PINs, OTPs or full Aadhaar numbers.</p>
+        <label>Fingerprint withdrawal limit (₹)<input id="fingerLimit" type="number" min="1"></label>
+        <label>ATM withdrawal limit (₹)<input id="atmLimit" type="number" min="1"></label>
+        <label>Monthly withdrawal count<input id="monthlyLimit" type="number" min="1"></label>
+        <label>Deposit limit (₹)<input id="depositLimit" type="number" min="1"></label>
+        <label class="check-label"><input id="sharedCount" type="checkbox"> Share monthly count between fingerprint and ATM</label>
+        <button id="saveSettings" class="primary full">Save settings</button>
+      </div>
+          <div class="panel" id="voicePanel">
+        <h3>🔊 Voice</h3>
+        <p id="voiceReport" class="muted"></p>
+        <label>Voice source<select id="voiceMode"><option value="auto">Auto: phone voice, then online generic prompts</option><option value="device">Phone voice only</option><option value="online">Online generic prompts only (Telugu, Hindi)</option></select></label>
+        <label>Phone voice for the selected language<select id="voiceName"></select></label>
+        <button id="voiceTest" type="button" class="primary full">▶ Test voice</button>
+        <p id="voiceTestResult" class="muted"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button data-go="home" class="selected">🏠<small>Home</small></button>
+    <button data-go="tally">🧮<small>Tally</small></button>
+    <button data-go="history">📚<small>History</small></button>
+    <button data-go="bank">🏦<small>Bank</small></button>
+    <button data-go="settings">⚙️<small>Settings</small></button>
+  </nav>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

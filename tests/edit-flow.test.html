@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>VoiceBahi edit-flow test</title>
+<style>body{font:16px system-ui;margin:16px}.pass{color:#0a7a3d}.fail{color:#b00020;font-weight:700}iframe{width:390px;height:700px;border:1px solid #999}</style></head>
+<body>
+<h1>Edit-flow test (runs the real app in a frame)</h1>
+<p id="summary">Running…</p><ul id="out"></ul>
+<iframe id="app" title="app"></iframe>
+<script>
+// Opens the real app, loads the sample day, and drives the edit screen like a person would.
+const out=document.getElementById("out");const results=[];
+const check=(name,ok)=>{results.push(ok);const li=document.createElement("li");li.className=ok?"pass":"fail";li.textContent=(ok?"PASS: ":"FAIL: ")+name;out.append(li);};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setVal(doc,sel,v,ev=["input","change"]){const el=doc.querySelector(sel);el.value=v;for(const e of ev)el.dispatchEvent(new Event(e,{bubbles:true}));}
+async function run(){
+  try{
+    localStorage.clear();
+    const f=document.getElementById("app");f.src="../index.html";
+    await new Promise(r=>f.addEventListener("load",r,{once:true}));await sleep(500);
+    const w=f.contentWindow,d=f.contentDocument;w.confirm=()=>true;
+    d.querySelector("#sampleButton").click();await sleep(300);
+    const go=id=>{d.querySelector(`.bottom-nav [data-go=${id}]`).click();};
+    const edit=async name=>{go("history");await sleep(150);setVal(d,"#historySearch",name);await sleep(250);d.querySelector("[data-edit]").click();await sleep(250);};
+
+    // 1. withdrawal -> deposit with the same 4 digits must be rejected
+    await edit("Ramesh");
+    check("edit form opens with the withdrawal's 4 digits",d.querySelector("#identifier").value==="4821");
+    setVal(d,"#type","savings");await sleep(200);
+    check("withdrawal changed to deposit: Confirm is disabled",d.querySelector("#confirm").disabled===true);
+    check("withdrawal changed to deposit: account number message shown",/9.18 digit account number/.test(d.querySelector("#validation").textContent));
+
+    // 2. editing only the amount of a saved deposit is allowed and keeps the masked digits
+    await edit("Lakshmi");
+    setVal(d,"#amount","2200");await sleep(200);
+    check("deposit amount edit: Confirm is enabled",d.querySelector("#confirm").disabled===false);
+    d.querySelector("#confirm").click();await sleep(400);
+    const saved=JSON.parse(localStorage.getItem("voicebahi.v2")).entries.find(e=>e.customer==="Lakshmi"&&!e.deleted);
+    check("deposit amount edit: new amount saved",saved&&saved.amount===2200);
+    check("deposit amount edit: only the last 4 digits stored",saved&&/^\d{4}$/.test(saved.identifier));
+
+    // 3. a brand-new deposit with only 4 digits is rejected
+    go("home");await sleep(150);d.querySelector("#typedToggle").click();await sleep(150);
+    setVal(d,"#type","savings");setVal(d,"#amount","1000");setVal(d,"#customer","Test");setVal(d,"#identifier","1234");await sleep(200);
+    check("new deposit with 4 digits: Confirm is disabled",d.querySelector("#confirm").disabled===true);
+  }catch(err){check("test run crashed: "+err.message,false);}
+  const failed=results.filter(x=>!x).length;
+  document.getElementById("summary").textContent=failed?`${failed} edit-flow checks FAILED`:`${results.length} / ${results.length} edit-flow checks passed`;
+}
+run();
+</script></body></html>

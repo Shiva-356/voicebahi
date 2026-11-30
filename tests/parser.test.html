@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoiceBahi parser tests</title><body style="font:16px system-ui;padding:20px">
+<h1>VoiceBahi parser tests</h1><p>Open this page through http://localhost:3000/tests/parser.test.html</p>
+<div id="result">Running…</div><ol id="cases"></ol>
+<script type="module">
+import {parseTransaction} from "../parser.js";
+const tests=[
+["Withdrawal 5000 Ramesh Aadhaar last four 4821 SBI fingerprint","withdrawal",5000],
+["Withdrawal 8000 Suresh ATM card HDFC","withdrawal",8000],
+["Loan deposit 2000 Lakshmi account number 123456789012","loan",2000],
+["Savings deposit 10000 Anitha account number 987654321098","savings",10000],
+["SB deposit 1500 Mahesh account number 456789123456 Canara","sb",1500],
+["withdraw 3000 Raju fingerprint SBI","withdrawal",3000],
+["deposit 2500 Swapna account 234567891234 Union Bank","savings",2500],
+["five thousand withdrawal Ramesh SBI fingerprint","withdrawal",5000],
+["ten thousand five hundred withdrawal Ramesh SBI","withdrawal",10500],
+["paanch hazaar withdrawal Ramesh SBI","withdrawal",5000],
+["do hazaar deposit Lakshmi account 123456789012 SBI","savings",2000],
+["das hazaar savings deposit Anitha account 987654321098 SBI","savings",10000],
+["aidu velu withdrawal Ramesh SBI fingerprint","withdrawal",5000],
+["padi vela withdrawal Ramesh SBI fingerprint","withdrawal",10000],
+["ఐదు వేలు withdrawal Ramesh SBI fingerprint","withdrawal",5000],
+["పది వేలు withdrawal Ramesh SBI fingerprint","withdrawal",10000],
+["రెండు వేలు deposit Lakshmi account 123456789012 SBI","savings",2000],
+["Withdrawal 5000 Ramesh S B I fingerprint Aadhaar last four 4821","withdrawal",5000],
+["Withdrawal 5000 Ramesh ess bee eye fingerprint Aadhaar last four 4821","withdrawal",5000],
+["Loan deposit 4500 Anitha account number 987654321098 SBI","loan",4500],
+["SB deposit 1000 Naveen account number 456123789012 PNB","sb",1000],
+["withdrawal 4000 Geetha Aadhaar last four 7788 SBI","withdrawal",4000],
+["savings deposit 3500 Padma account number 567891234567 SBI","savings",3500],
+["ATM card withdrawal 2000 Swapna ICICI","withdrawal",2000],
+["deposit 6000 Prasad account number 345678912345 HDFC","savings",6000],
+["पांच हजार निकासी Ramesh आधार 4821 SBI","withdrawal",5000],
+["दस हजार जमा Anitha खाता नंबर 987654321012 SBI","savings",10000],
+["ఐదు వేలు withdrawal Ramesh SBI fingerprint","withdrawal",5000],
+["పది వేలు withdrawal Ramesh SBI fingerprint","withdrawal",10000],
+["రెండు వేలు deposit Lakshmi account 123456789012 SBI","savings",2000],
+["Withdrawal 5000 Ramesh account number 123456789012 SBI","withdrawal",5000],
+["निकासी ५००० Ramesh आधार ४८२१ SBI","withdrawal",5000],
+["withdrawal ౫౦౦౦ Ramesh Aadhaar ౪౮౨౧ SBI","withdrawal",5000]
+];
+tests.push(
+["Withdrawal five thousand Ramesh SBI fingerprint Aadhaar four eight two one","withdrawal",5000,"Ramesh","SBI","4821"],
+["రమేష్ SBI నుంచి ఐదు వేలు విత్‌డ్రా చేయండి ఆధార్ చివరి నాలుగు 4821","withdrawal",5000,"రమేష్","SBI","4821"]
+);
+let passed=0;const list=document.querySelector("#cases");
+for(const [sentence,type,amount,customer,bank,identifier] of tests){const got=parseTransaction(sentence);const ok=got.type===type&&got.amount===amount&&(!customer||got.customer===customer)&&(!bank||got.bank===bank)&&(!identifier||got.identifier===identifier);if(ok)passed++;const li=document.createElement("li");li.textContent=(ok?"PASS ":"FAIL ")+sentence+" → "+JSON.stringify({type:got.type,amount:got.amount,customer:got.customer,bank:got.bank,identifier:got.identifier});li.style.color=ok?"green":"crimson";list.append(li);}
+document.querySelector("#result").textContent=`${passed} / ${tests.length} tests passed`;
+</script></body></html>

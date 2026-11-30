@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoiceBahi logic tests</title>
+<body style="font:16px system-ui;padding:20px"><h1>VoiceBahi logic tests</h1><p>Open through http://localhost:3000/tests/logic.test.html</p><h2 id="summary">Running…</h2><ol id="cases"></ol>
+<script type="module">
+import {dayKey,totals,tallyTotal,validateEntry,warnings} from "../rules.js";
+const cases=[];const check=(name,fn)=>{try{const result=fn();cases.push({name,ok:!!result,detail:result?"passed":"returned false"});}catch(e){cases.push({name,ok:false,detail:e.message});}};
+check("Local date uses local calendar day",()=>dayKey(new Date(2026,10,28,0,15))==="2026-11-28");
+check("Cash-in and cash-out totals are separated",()=>{const t=totals([{type:"savings",amount:2000},{type:"withdrawal",amount:5000},{type:"loan",amount:3000}]);return t.cashIn===5000&&t.cashOut===5000&&t.count===3;});
+check("Tally uses gross volume, not net balance",()=>tallyTotal([{type:"savings",amount:2000},{type:"withdrawal",amount:5000}])===7000);
+check("Invalid account number is rejected",()=>validateEntry({type:"savings",amount:1000,customer:"Ravi",bank:"SBI",identifier:"1234"},{entries:[],settings:{}}).some(x=>x.includes("9–18 digit")));
+check("Fingerprint withdrawal requires exactly four digits",()=>validateEntry({type:"withdrawal",method:"fingerprint",amount:1000,customer:"Ravi",bank:"SBI",identifier:"12345"},{entries:[],settings:{}}).some(x=>x.includes("four Aadhaar")));
+check("Valid ATM withdrawal does not request card details",()=>validateEntry({type:"withdrawal",method:"atm",amount:1000,customer:"Ravi",bank:"SBI",identifier:""},{entries:[],settings:{}}).length===0);
+check("Editing a transaction does not flag itself as a duplicate",()=>{
+ const entry={id:"same",type:"withdrawal",method:"fingerprint",amount:1000,customer:"Ravi",bank:"SBI",identifier:"1234",timestamp:new Date().toISOString(),date:new Date().toISOString().slice(0,10),deleted:false};
+ const state={entries:[entry],settings:{atmLimit:10000,fingerLimit:10000,monthlyLimit:20,depositLimit:50000,sharedCount:false}};
+ return !warnings(entry,state,"same").some(x=>x.includes("Possible duplicate"));
+});
+check("A different identical recent transaction still warns",()=>{
+ const entry={id:"new",type:"withdrawal",method:"fingerprint",amount:1000,customer:"Ravi",bank:"SBI",identifier:"1234"};
+ const old={...entry,id:"old",timestamp:new Date().toISOString(),date:new Date().toISOString().slice(0,10),deleted:false};
+ const state={entries:[old],settings:{atmLimit:10000,fingerLimit:10000,monthlyLimit:20,depositLimit:50000,sharedCount:false}};
+ return warnings(entry,state,"new").some(x=>x.includes("Possible duplicate"));
+});
+const passed=cases.filter(x=>x.ok).length;document.querySelector("#summary").textContent=`${passed}/${cases.length} logic tests passed`;
+for(const c of cases){const li=document.createElement("li");li.textContent=`${c.ok?"PASS":"FAIL"} — ${c.name}${c.ok?"":" — "+c.detail}`;li.style.color=c.ok?"green":"crimson";document.querySelector("#cases").append(li);}
+</script></body></html>
